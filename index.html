@@ -17,7 +17,7 @@ main{flex:1;min-height:200px;position:relative}#chart{position:absolute;inset:0}
 <div id="indControls"><span class="lbl">Wskazniki:</span><button id="btnRsi">RSI: OFF</button><button id="btnMacd">MACD: OFF</button><button id="btnVol" class="active">Wolumen: ON</button></div>
 <div id="queue"></div>
 <script>
-var stocks=[["GPW:XTB","XTB"],["GPW:CDR","【entity-CD PROJEKT¦canonical_name=CD PROJEKT】"],["GPW:PKO","PKO BP"]];
+var stocks=[["GPW:XTB","XTB"],["GPW:CDR"," 【entity-CD PROJEKT¦canonical_name=CD PROJEKT】"],["GPW:PKO","PKO BP"]];
 var idx=0,sec=15,playing=true,t=sec,chartInt="D",smaLen=100,emaLen=20,showRsi=false,showMacd=false,showVol=true,tvReady=false;
 var title=document.getElementById('title'),num=document.getElementById('num'),fill=document.getElementById('fill'),nextEl=document.getElementById('next'),queue=document.getElementById('queue'),statusEl=document.getElementById('status');
 function showStatus(txt){statusEl.style.display='block';statusEl.textContent=txt;}
@@ -30,7 +30,9 @@ function render(){
   document.getElementById('chart').innerHTML='';
   if(!tvReady){document.getElementById('chart').innerHTML='<div style="padding:20px;text-align:center">Ladowanie 【entity-TradingView¦canonical_name=TradingView】...</div>';return;}
   try{
-    var studies=[{id:"MASimple@tv-basicstudies",inputs:{length:smaLen}},{id:"MAExp@tv-basicstudies",inputs:{length:emaLen}}];
+    var studies=[];
+    studies.push({id:"MASimple@tv-basicstudies",inputs:{length:smaLen}});
+    studies.push({id:"MAExp@tv-basicstudies",inputs:{length:emaLen}});
     if(showRsi)studies.push({id:"RSI@tv-basicstudies",inputs:{length:14}});
     if(showMacd)studies.push({id:"MACD@tv-basicstudies",inputs:{fastLength:12,slowLength:26,signalLength:9}});
     new 【entity-TradingView¦canonical_name=TradingView】.widget({autosize:true,symbol:sym,interval:chartInt,timezone:"Europe/Warsaw",theme:"dark",style:"1",locale:"pl",toolbar_bg:"#0a0e14",enable_publishing:false,hide_side_toolbar:true,allow_symbol_change:false,hidevolume:!showVol,container_id:"chart",studies:studies});
@@ -42,7 +44,7 @@ function render(){
 function buildQueue(){queue.innerHTML='';for(var i=0;i<stocks.length;i++){ (function(ii){var d=document.createElement('div');d.className='chip';d.textContent=stocks[ii][1];d.onclick=function(){idx=ii;render();};queue.appendChild(d);})(i);} }
 function loadTickers(){
   try{
-    fetch('tickers.json?t='+Date.now()).then(function(r){return r.text();}).then(function(txt){
+    fetch('/ticker/tickers.json?t='+Date.now()).then(function(r){return r.text();}).then(function(txt){
       try{var j=JSON.parse(txt);if(j&&j.length){stocks=j;idx=0;}}catch(e){showStatus("tickers.json ma blad JSON - pokazuje liste zapasowa. Sprawdz przecinki!");}
       buildQueue();render();
     }).catch(function(e){buildQueue();render();});
@@ -51,7 +53,7 @@ function loadTickers(){
 function loadTV(){
   var s=document.createElement('script');s.src='https://s3.tradingview.com/tv.js';
   s.onload=function(){tvReady=true;render();};
-  s.onerror=function(){showStatus("Nie moge pobrac TradingView (tv.js) - sprawdz internet / wylacz adblock na tej stronie. Tytul i pasek spolek dzialaja, tylko wykres nie.");};
+  s.onerror=function(){showStatus("Nie moge pobrac TradingView (tv.js) - sprawdz internet / wylacz adblock na tej stronie.");};
   document.head.appendChild(s);
 }
 setInterval(function(){if(!playing)return;t--;fill.style.width=(t/sec*100)+'%';if(t<=0){idx=(idx+1)%stocks.length;render();}},1000);
