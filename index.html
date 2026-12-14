@@ -6,19 +6,21 @@ button{background:#1f2937;color:#fff;border:1px solid #374151;border-radius:999p
 #fs{padding:6px 9px;font-size:11px}
 #bar{height:5px;background:#1f2937}#fill{height:100%;background:#22c55e;width:100%}
 main{flex:1;min-height:0;position:relative}#chart{position:absolute;inset:0}
-#controls{display:flex;gap:5px;align-items:center;justify-content:center;padding:6px;background:#111827;flex-wrap:wrap}
-#controls button{padding:6px 9px;font-size:10px;border-radius:999px}
+#controls,#maControls{display:flex;gap:5px;align-items:center;justify-content:center;padding:5px 6px;background:#111827;flex-wrap:wrap}
+#controls button,#maControls button{padding:6px 9px;font-size:10px;border-radius:999px}
+#maControls{padding-top:0}
 #queue{display:flex;gap:6px;overflow-x:auto;padding:7px;background:#111827}.chip{flex:0 0 auto;padding:6px 9px;border-radius:999px;background:#1f2937;border:1px solid #374151;font-size:11px;white-space:nowrap}.chip.active{background:#22c55e;color:#000;font-weight:700}
-#next{padding:4px 10px;font-size:11px;opacity:.85;text-align:center}.sep{opacity:.4;font-size:11px}</style></head><body>
+#next{padding:4px 10px;font-size:11px;opacity:.85;text-align:center}.sep{opacity:.4;font-size:11px}.lbl{font-size:10px;opacity:.7}</style></head><body>
 <header><h1 id="title"></h1><span id="num"></span><button id="fs">⛶ Pełny ekran</button></header>
 <div id="bar"><div id="fill"></div></div><main><div id="chart"></div></main><div id="next"></div>
 <div id="controls"><button id="prev">◀ Poprzednia</button><button id="play">⏸ Pauza</button><button id="nextBtn">Następna ▶</button><span class="sep">|</span><button data-sec="5">5s</button><button data-sec="15" class="active">15s</button><span class="sep">|</span><button data-int="D" class="active">D</button><button data-int="240">4H</button><button data-int="60">1H</button></div>
+<div id="maControls"><span class="lbl">SMA:</span><button data-sma="20">20</button><button data-sma="50">50</button><button data-sma="100" class="active">100</button><button data-sma="200">200</button><span class="sep">|</span><span class="lbl">EMA:</span><button data-ema="20" class="active">20</button><button data-ema="50">50</button><button data-ema="100">100</button><button data-ema="200">200</button></div>
 <div id="queue"></div>
 <script>
-let stocks=[["GPW:XTB","XTB"],["GPW:CDR","CD PROJEKT"],["GPW:PKN","PKN Orlen"]];
-let idx=0,sec=15,playing=true,t=sec,chartInt="D";
+let stocks=[["GPW:XTB","XTB"],["GPW:CDR","【entity-CD PROJEKT¦canonical_name=CD PROJEKT】"],["GPW:PKN","PKN Orlen"]];
+let idx=0,sec=15,playing=true,t=sec,chartInt="D",smaLen=100,emaLen=20;
 const title=document.getElementById('title'),num=document.getElementById('num'),fill=document.getElementById('fill'),nextEl=document.getElementById('next'),queue=document.getElementById('queue');
-function render(){if(!stocks.length)return;const [sym,name]=stocks[idx];title.textContent=name+" • "+sym;num.textContent=(idx+1)+" / "+stocks.length;nextEl.textContent="Nastepna: "+stocks[(idx+1)%stocks.length][1]+" • Rotacja co "+sec+"s • Wykres "+(chartInt==="D"?"D":chartInt==="240"?"4H":"1H")+" • MA100";document.getElementById('chart').innerHTML='';new TradingView.widget({autosize:true,symbol:sym,interval:chartInt,timezone:"Europe/Warsaw",theme:"dark",style:"1",locale:"pl",toolbar_bg:"#0a0e14",enable_publishing:false,hide_side_toolbar:true,allow_symbol_change:false,container_id:"chart",studies:[{id:"MASimple@tv-basicstudies",inputs:{length:100}}]});t=sec;[...queue.children].forEach((c,i)=>c.classList.toggle('active',i===idx));queue.children[idx]?.scrollIntoView({inline:'center',behavior:'smooth'});}
+function render(){if(!stocks.length)return;const [sym,name]=stocks[idx];title.textContent=name+" • "+sym;num.textContent=(idx+1)+" / "+stocks.length;nextEl.textContent="Nastepna: "+stocks[(idx+1)%stocks.length][1]+" • Rotacja co "+sec+"s • Wykres "+(chartInt==="D"?"D":chartInt==="240"?"4H":"1H")+" • SMA"+smaLen+" + EMA"+emaLen;document.getElementById('chart').innerHTML='';new TradingView.widget({autosize:true,symbol:sym,interval:chartInt,timezone:"Europe/Warsaw",theme:"dark",style:"1",locale:"pl",toolbar_bg:"#0a0e14",enable_publishing:false,hide_side_toolbar:true,allow_symbol_change:false,container_id:"chart",studies:[{id:"MASimple@tv-basicstudies",inputs:{length:smaLen}},{id:"MAExp@tv-basicstudies",inputs:{length:emaLen}}]});t=sec;[...queue.children].forEach((c,i)=>c.classList.toggle('active',i===idx));queue.children[idx]?.scrollIntoView({inline:'center',behavior:'smooth'});}
 function buildQueue(){queue.innerHTML='';stocks.forEach(([s,n],i)=>{const d=document.createElement('div');d.className='chip';d.textContent=n;d.onclick=()=>{idx=i;render()};queue.appendChild(d)});}
 async function load(){try{const r=await fetch('tickers.json?t='+Date.now());if(r.ok){const j=await r.json();if(Array.isArray(j)&&j.length){stocks=j;idx=0;}}}catch(e){}buildQueue();render();}
 setInterval(()=>{if(!playing)return;t--;fill.style.width=(t/sec*100)+'%';if(t<=0){idx=(idx+1)%stocks.length;render()}},1000);
@@ -27,6 +29,8 @@ document.getElementById('nextBtn').onclick=()=>{idx=(idx+1)%stocks.length;render
 document.getElementById('play').onclick=(e)=>{playing=!playing;e.target.textContent=playing?'⏸ Pauza':'▶ Start'};
 document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{sec=+b.dataset.sec;document.querySelectorAll('[data-sec]').forEach(x=>x.classList.toggle('active',x===b));t=sec});
 document.querySelectorAll('[data-int]').forEach(b=>b.onclick=()=>{chartInt=b.dataset.int;document.querySelectorAll('[data-int]').forEach(x=>x.classList.toggle('active',x===b));render();});
+document.querySelectorAll('[data-sma]').forEach(b=>b.onclick=()=>{smaLen=+b.dataset.sma;document.querySelectorAll('[data-sma]').forEach(x=>x.classList.toggle('active',x===b));render();});
+document.querySelectorAll('[data-ema]').forEach(b=>b.onclick=()=>{emaLen=+b.dataset.ema;document.querySelectorAll('[data-ema]').forEach(x=>x.classList.toggle('active',x===b));render();});
 document.getElementById('fs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();};
 load();
 </script></body></html>
