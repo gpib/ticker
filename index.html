@@ -1,41 +1,24 @@
-<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e14"><title>Ticker S10</title>
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ticker TEST</title>
 <script src="https://s3.tradingview.com/tv.js"></script>
-<style>*{box-sizing:border-box}body{margin:0;background:#0a0e14;color:#fff;font-family:system-ui,Arial;height:100vh;display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#111827}h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-button{background:#1f2937;color:#fff;border:1px solid #374151;border-radius:999px;padding:10px 14px;font-size:15px}button.active{background:#22c55e;color:#000;font-weight:700}
-#fs{padding:6px 9px;font-size:11px}
-#bar{height:5px;background:#1f2937}#fill{height:100%;background:#22c55e;width:100%}
-main{flex:1;min-height:200px;position:relative}#chart{position:absolute;inset:0}
-#controls,#maControls,#indControls{display:flex;gap:5px;align-items:center;justify-content:center;padding:5px 6px;background:#111827;flex-wrap:wrap}
-#controls button,#maControls button,#indControls button{padding:6px 9px;font-size:10px;border-radius:999px}
-#maControls,#indControls{padding-top:0}
-#queue{display:flex;gap:6px;overflow-x:auto;padding:7px;background:#111827}.chip{flex:0 0 auto;padding:6px 9px;border-radius:999px;background:#1f2937;border:1px solid #374151;font-size:11px;white-space:nowrap}.chip.active{background:#22c55e;color:#000;font-weight:700}
-#next{padding:4px 10px;font-size:11px;opacity:.85;text-align:center}.sep{opacity:.4;font-size:11px}.lbl{font-size:10px;opacity:.7}</style></head><body>
-<header><h1 id="title">Ladowanie...</h1><span id="num"></span><button id="fs">Pelny ekran</button></header>
-<div id="bar"><div id="fill"></div></div><main><div id="chart"></div></main><div id="next"></div>
-<div id="controls"><button id="prev">Poprzednia</button><button id="play">Pauza</button><button id="nextBtn">Nastepna</button><span class="sep">|</span><button data-sec="5">5s</button><button data-sec="15" class="active">15s</button><span class="sep">|</span><button data-int="D" class="active">D</button><button data-int="240">4H</button><button data-int="60">1H</button></div>
-<div id="maControls"><span class="lbl">SMA:</span><button data-sma="20">20</button><button data-sma="50">50</button><button data-sma="100" class="active">100</button><button data-sma="200">200</button><span class="sep">|</span><span class="lbl">EMA:</span><button data-ema="20" class="active">20</button><button data-ema="50">50</button><button data-ema="100">100</button><button data-ema="200">200</button></div>
-<div id="indControls"><span class="lbl">Wskazniki:</span><button id="btnRsi">RSI: OFF</button><button id="btnMacd">MACD: OFF</button><button id="btnVol" class="active">Wolumen: ON</button></div>
-<div id="queue"></div>
+<style>body{margin:0;background:#0a0e14;color:#fff;font-family:Arial;height:100vh;display:flex;flex-direction:column}header{padding:10px;background:#111827}main{flex:1;position:relative}#chart{position:absolute;inset:0}button{background:#1f2937;color:#fff;border:1px solid #374151;border-radius:999px;padding:8px 12px}</style></head><body>
+<header><h1 id="title">TEST - ladowanie...</h1></header>
+<main><div id="chart"></div></main>
+<div style="padding:10px;background:#111827;text-align:center"><button id="prev">Poprzednia</button> <button id="nextBtn">Nastepna</button> <span id="num"></span></div>
 <script>
-var stocks=[["GPW:XTB","XTB"]];
-var idx=0,sec=15,playing=true,t=sec,chartInt="D",smaLen=100,emaLen=20,showRsi=false,showMacd=false,showVol=true;
-var title=document.getElementById('title'),num=document.getElementById('num'),fill=document.getElementById('fill'),nextEl=document.getElementById('next'),queue=document.getElementById('queue');
-function render(){if(!stocks.length)return;var sym=stocks[idx][0],name=stocks[idx][1];title.textContent=name+" - "+sym;num.textContent=(idx+1)+" / "+stocks.length;nextEl.textContent="Nastepna: "+stocks[(idx+1)%stocks.length][1]+" - Rotacja co "+sec+"s - Wykres "+(chartInt==="D"?"D":chartInt==="240"?"4H":"1H")+" - SMA"+smaLen+" + EMA"+emaLen;document.getElementById('chart').innerHTML='';var studies=[{id:"MASimple@tv-basicstudies",inputs:{length:smaLen}},{id:"MAExp@tv-basicstudies",inputs:{length:emaLen}}];if(showRsi)studies.push({id:"RSI@tv-basicstudies",inputs:{length:14}});if(showMacd)studies.push({id:"MACD@tv-basicstudies",inputs:{fastLength:12,slowLength:26,signalLength:9}});new 【entity-TradingView¦canonical_name=TradingView】.widget({autosize:true,symbol:sym,interval:chartInt,timezone:"Europe/Warsaw",theme:"dark",style:"1",locale:"pl",toolbar_bg:"#0a0e14",enable_publishing:false,hide_side_toolbar:true,allow_symbol_change:false,hidevolume:!showVol,container_id:"chart",studies:studies});t=sec;var i;for(i=0;i<queue.children.length;i++){if(i===idx)queue.children[i].className='chip active';else queue.children[i].className='chip';}if(queue.children[idx]){queue.children[idx].scrollIntoView();}}
-function buildQueue(){queue.innerHTML='';stocks.forEach(function(item,i){var d=document.createElement('div');d.className='chip';d.textContent=item[1];d.onclick=function(){idx=i;render();};queue.appendChild(d);});}
-function load(){fetch('tickers.json?t='+Date.now()).then(function(r){return r.json();}).then(function(j){if(j&&j.length){stocks=j;idx=0;}}).catch(function(e){}).then(function(){buildQueue();render();});}
-setInterval(function(){if(!playing)return;t--;fill.style.width=(t/sec*100)+'%';if(t<=0){idx=(idx+1)%stocks.length;render();}},1000);
+var stocks=[["GPW:XTB","XTB"],["GPW:CDR","CD PROJEKT"],["GPW:PKO","PKO BP"]];
+var idx=0;
+function render(){
+  document.getElementById('title').textContent = stocks[idx][1] + " - " + stocks[idx][0];
+  document.getElementById('num').textContent = (idx+1) + " / " + stocks.length;
+  document.getElementById('chart').innerHTML = '';
+  try{
+    new 【entity-TradingView¦canonical_name=TradingView】.widget({autosize:true,symbol:stocks[idx][0],interval:"D",timezone:"Europe/Warsaw",theme:"dark",style:"1",locale:"pl",container_id:"chart"});
+  }catch(e){
+    document.getElementById('title').textContent = "BLAD WIDGETU: " + e.message;
+  }
+}
 document.getElementById('prev').onclick=function(){idx=(idx-1+stocks.length)%stocks.length;render();};
 document.getElementById('nextBtn').onclick=function(){idx=(idx+1)%stocks.length;render();};
-document.getElementById('play').onclick=function(e){playing=!playing;e.target.textContent=playing?'Pauza':'Start';};
-function bindAttr(attr,cb){var list=document.querySelectorAll('['+attr+']');for(var i=0;i<list.length;i++){list[i].onclick=(function(btn){return function(){cb(btn);};})(list[i]);}}
-bindAttr('data-sec',function(b){sec=parseInt(b.getAttribute('data-sec'));var l=document.querySelectorAll('[data-sec]');for(var i=0;i<l.length;i++){if(l[i]===b)l[i].className='active';else l[i].className='';}t=sec;});
-bindAttr('data-int',function(b){chartInt=b.getAttribute('data-int');var l=document.querySelectorAll('[data-int]');for(var i=0;i<l.length;i++){if(l[i]===b)l[i].className='active';else l[i].className='';}render();});
-bindAttr('data-sma',function(b){smaLen=parseInt(b.getAttribute('data-sma'));var l=document.querySelectorAll('[data-sma]');for(var i=0;i<l.length;i++){if(l[i]===b)l[i].className='active';else l[i].className='';}render();});
-bindAttr('data-ema',function(b){emaLen=parseInt(b.getAttribute('data-ema'));var l=document.querySelectorAll('[data-ema]');for(var i=0;i<l.length;i++){if(l[i]===b)l[i].className='active';else l[i].className='';}render();});
-document.getElementById('btnRsi').onclick=function(e){showRsi=!showRsi;e.target.textContent='RSI: '+(showRsi?'ON':'OFF');if(showRsi)e.target.className='active';else e.target.className='';render();};
-document.getElementById('btnMacd').onclick=function(e){showMacd=!showMacd;e.target.textContent='MACD: '+(showMacd?'ON':'OFF');if(showMacd)e.target.className='active';else e.target.className='';render();};
-document.getElementById('btnVol').onclick=function(e){showVol=!showVol;e.target.textContent='Wolumen: '+(showVol?'ON':'OFF');if(showVol)e.target.className='active';else e.target.className='';render();};
-document.getElementById('fs').onclick=function(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();};
-load();
+window.onerror=function(m){document.getElementById('title').textContent="BLAD JS: "+m;};
+render();
 </script></body></html>
