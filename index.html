@@ -15,64 +15,19 @@ main{flex:1;min-height:200px}iframe{width:100%;height:100%;border:0;display:bloc
 <main><iframe id="frame" src=""></iframe></main>
 <div id="next"></div>
 <div id="controls"><button id="prev">Poprzednia</button><button id="play">Pauza</button><button id="nextBtn">Nastepna</button><span class="sep">|</span><button data-sec="5">5s</button><button data-sec="15" class="active">15s</button><span class="sep">|</span><button data-int="D" class="active">D</button><button data-int="240">4H</button><button data-int="60">1H</button></div>
-<div id="maControls"><span class="lbl">SMA:</span><button data-sma="20">20</button><button data-sma="50">50</button><button data-sma="100" class="active">100</button><button data-sma="200">200</button><span class="sep">|</span><span class="lbl">EMA:</span><button data-ema="20" class="active">20</button><button data-ema="50">50</button><button data-ema="100">100</button><button data-ema="200">200</button></div>
+<div id="maControls"><button id="btnSMA" class="active">SMA: ON</button><button data-sma="20">20</button><button data-sma="50">50</button><button data-sma="100" class="active">100</button><button data-sma="200">200</button><span class="sep">|</span><button id="btnEMA" class="active">EMA: ON</button><button data-ema="20" class="active">20</button><button data-ema="50">50</button><button data-ema="100">100</button><button data-ema="200">200</button></div>
 <div id="indControls"><span class="lbl">Wskazniki:</span><button id="btnRsi">RSI: OFF</button><button id="btnMacd">MACD: OFF</button><button id="btnVol" class="active">Wolumen: ON</button><button id="btnBB">Bollinger: OFF</button></div>
 <div id="queue"></div>
 <script>
 var title=document.getElementById('title');
 title.textContent="KROK 1 - JS DZIALA";
-var stocks=[["GPW:XTB","XTB"],["GPW:CDR"," 【entity-CD PROJEKT¦canonical_name=CD PROJEKT】"],["GPW:PKO","PKO BP"]];
-var idx=0,sec=15,playing=true,t=sec,chartInt="D",smaLen=100,emaLen=20,showRsi=false,showMacd=false,showVol=true,showBB=false;
+var stocks=[["GPW:XTB","XTB"],["GPW:CDR"," CD PROJEKT"],["GPW:PKO","PKO BP"]];
+var idx=0,sec=15,playing=true,t=sec,chartInt="D",smaLen=100,emaLen=20,showSMA=true,showEMA=true,showRsi=false,showMacd=false,showVol=true,showBB=false;
 function chartUrl(){
   var sym=stocks[idx][0];
   var studies=[];
-  studies.push({id:"MASimple@tv-basicstudies",inputs:{length:smaLen}});
-  studies.push({id:"MAExp@tv-basicstudies",inputs:{length:emaLen}});
+  if(showSMA)studies.push({id:"MASimple@tv-basicstudies",inputs:{length:smaLen}});
+  if(showEMA)studies.push({id:"MAExp@tv-basicstudies",inputs:{length:emaLen}});
   if(showRsi)studies.push({id:"RSI@tv-basicstudies",inputs:{length:14}});
   if(showMacd)studies.push({id:"MACD@tv-basicstudies",inputs:{fastLength:12,slowLength:26,signalLength:9}});
-  if(showBB)studies.push({id:"BollingerBands@tv-basicstudies",inputs:{length:20,mult:2}});
-  var studiesStr=encodeURIComponent(JSON.stringify(studies));
-  var hideVol=showVol?"false":"true";
-  return "https://s.tradingview.com/widgetembed/?symbol="+sym+"&interval="+chartInt+"&timezone=Europe%2FWarsaw&theme=dark&style=1&locale=pl&toolbar_bg=%230a0e14&enable_publishing=false&hide_side_toolbar=false&allow_symbol_change=false&hidevolume="+hideVol+"&studies="+studiesStr;
-}
-function render(){
-  var sym=stocks[idx][0],name=stocks[idx][1];
-  title.textContent=name+" - "+sym;
-  document.getElementById('num').textContent=(idx+1)+" / "+stocks.length;
-  document.getElementById('next').textContent="Nastepna: "+stocks[(idx+1)%stocks.length][1]+" - Rotacja co "+sec+"s - Wykres "+chartInt+" - SMA"+smaLen+" + EMA"+emaLen+" - RSI:"+(showRsi?"ON":"OFF")+" MACD:"+(showMacd?"ON":"OFF")+" Wol:"+(showVol?"ON":"OFF")+" BB:"+(showBB?"ON":"OFF");
-  document.getElementById('frame').src=chartUrl();
-  t=sec;
-  var q=document.getElementById('queue');
-  for(var i=0;i<q.children.length;i++){q.children[i].className=(i===idx)?'chip active':'chip';}
-}
-function buildQueue(){
-  var q=document.getElementById('queue');q.innerHTML='';
-  for(var i=0;i<stocks.length;i++){
-    (function(ii){
-      var d=document.createElement('div');d.className='chip';d.textContent=stocks[ii][1];
-      d.onclick=function(){idx=ii;render();};q.appendChild(d);
-    })(i);
-  }
-}
-function loadTickers(){
-  fetch('/ticker/tickers.json?t='+Date.now()).then(function(r){return r.text();}).then(function(txt){
-    try{var j=JSON.parse(txt);if(j&&j.length){stocks=j;idx=0;}}catch(e){}
-    buildQueue();render();
-  }).catch(function(e){buildQueue();render();});
-}
-setInterval(function(){if(!playing)return;t--;document.getElementById('fill').style.width=(t/sec*100)+'%';if(t<=0){idx=(idx+1)%stocks.length;render();}},1000);
-document.getElementById('prev').onclick=function(){idx=(idx-1+stocks.length)%stocks.length;render();};
-document.getElementById('nextBtn').onclick=function(){idx=(idx+1)%stocks.length;render();};
-document.getElementById('play').onclick=function(e){playing=!playing;e.target.textContent=playing?'Pauza':'Start';};
-function bind(attr,cb){var l=document.querySelectorAll('['+attr+']');for(var i=0;i<l.length;i++){(function(b){b.onclick=function(){cb(b);};})(l[i]);}}
-bind('data-sec',function(b){sec=parseInt(b.getAttribute('data-sec'));var l=document.querySelectorAll('[data-sec]');for(var i=0;i<l.length;i++){l[i].className=(l[i]===b)?'active':'';}t=sec;});
-bind('data-int',function(b){chartInt=b.getAttribute('data-int');var l=document.querySelectorAll('[data-int]');for(var i=0;i<l.length;i++){l[i].className=(l[i]===b)?'active':'';}render();});
-bind('data-sma',function(b){smaLen=parseInt(b.getAttribute('data-sma'));var l=document.querySelectorAll('[data-sma]');for(var i=0;i<l.length;i++){l[i].className=(l[i]===b)?'active':'';}render();});
-bind('data-ema',function(b){emaLen=parseInt(b.getAttribute('data-ema'));var l=document.querySelectorAll('[data-ema]');for(var i=0;i<l.length;i++){l[i].className=(l[i]===b)?'active':'';}render();});
-document.getElementById('btnRsi').onclick=function(e){showRsi=!showRsi;e.target.textContent='RSI: '+(showRsi?'ON':'OFF');e.target.className=showRsi?'active':'';render();};
-document.getElementById('btnMacd').onclick=function(e){showMacd=!showMacd;e.target.textContent='MACD: '+(showMacd?'ON':'OFF');e.target.className=showMacd?'active':'';render();};
-document.getElementById('btnVol').onclick=function(e){showVol=!showVol;e.target.textContent='Wolumen: '+(showVol?'ON':'OFF');e.target.className=showVol?'active':'';render();};
-document.getElementById('btnBB').onclick=function(e){showBB=!showBB;e.target.textContent='Bollinger: '+(showBB?'ON':'OFF');e.target.className=showBB?'active':'';render();};
-document.getElementById('fs').onclick=function(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();};
-buildQueue();render();loadTickers();
-</script></body></html>
+  if(showBB)studies.push({id:"BollingerBands@tv-basicstudies",inputs:{length:20,mult:2
