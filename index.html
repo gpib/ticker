@@ -4,46 +4,47 @@ header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1118
 button{background:#1f2937;color:#fff;border:1px solid #374151;border-radius:999px;padding:8px 12px;font-size:14px}button.active{background:#22c55e;color:#000;font-weight:700}
 #fs{padding:6px 9px;font-size:11px}
 #bar{height:5px;background:#1f2937}#fill{height:100%;background:#22c55e;width:100%}
-main{flex:1;min-height:200px}iframe{width:100%;height:100%;border:0;display:block}
+main{flex:1;min-height:200px;position:relative}#chart{position:absolute;inset:0}
 #controls,#maControls,#indControls{display:flex;gap:5px;align-items:center;justify-content:center;padding:5px 6px;background:#111827;flex-wrap:wrap}
 #controls button,#maControls button,#indControls button{padding:6px 9px;font-size:10px}
 #maControls,#indControls{padding-top:0}
 #queue{display:flex;gap:6px;overflow-x:auto;padding:7px;background:#111827}.chip{flex:0 0 auto;padding:6px 9px;border-radius:999px;background:#1f2937;border:1px solid #374151;font-size:11px;white-space:nowrap}.chip.active{background:#22c55e;color:#000;font-weight:700}
-#next{padding:4px 10px;font-size:11px;opacity:.85;text-align:center}.sep{opacity:.4;font-size:11px}.lbl{font-size:10px;opacity:.7}</style></head><body>
+#next{padding:4px 10px;font-size:11px;opacity:.85;text-align:center}.sep{opacity:.4;font-size:11px}.lbl{font-size:10px;opacity:.7}#status{padding:6px;text-align:center;font-size:12px;background:#7f1d1d;display:none}</style></head><body>
 <header><h1 id="title">START</h1><span id="num"></span><button id="fs">Pelny ekran</button></header>
-<div id="bar"><div id="fill"></div></div>
-<main><iframe id="frame" src=""></iframe></main>
+<div id="bar"><div id="fill"></div></div><div id="status"></div>
+<main><div id="chart"></div></main>
 <div id="next"></div>
 <div id="controls"><button id="prev">Poprzednia</button><button id="play">Pauza</button><button id="nextBtn">Nastepna</button><span class="sep">|</span><button data-sec="5">5s</button><button data-sec="15" class="active">15s</button><span class="sep">|</span><button data-int="D" class="active">D</button><button data-int="240">4H</button><button data-int="60">1H</button></div>
 <div id="maControls"><button id="btnSMA" class="active">SMA: ON</button><button data-sma="20">20</button><button data-sma="50">50</button><button data-sma="100" class="active">100</button><button data-sma="200">200</button><span class="sep">|</span><button id="btnEMA" class="active">EMA: ON</button><button data-ema="20" class="active">20</button><button data-ema="50">50</button><button data-ema="100">100</button><button data-ema="200">200</button></div>
-<div id="indControls"><span class="lbl">Wskazniki:</span><button id="btnRsi">RSI: OFF</button><button id="btnMacd">MACD: OFF</button><button id="btnVol" class="active">Wolumen: ON</button><button id="btnVWAP">VWAP: OFF</button></div>
+<div id="indControls"><span class="lbl">Wskazniki:</span><button id="btnRsi">RSI: OFF</button><button id="btnMacd">MACD: OFF</button><button id="btnVol" class="active">Wolumen: ON</button><button id="btnVWAP">VWAP: OFF</button><button id="btnBB">Bollinger: OFF</button></div>
 <div id="queue"></div>
 <script>
 var title=document.getElementById('title');
 title.textContent="KROK 1 - JS DZIALA";
 var stocks=[["GPW:XTB","XTB"],["GPW:CDR"," 【entity-CD PROJEKT¦canonical_name=CD PROJEKT】"],["GPW:PKO","PKO BP"]];
-var idx=0,sec=15,playing=true,t=sec,chartInt="D",smaLen=100,emaLen=20,showSMA=true,showEMA=true,showRsi=false,showMacd=false,showVol=true,showVWAP=false;
-function chartUrl(){
-  var sym=stocks[idx][0];
-  var studies=[];
-  if(showSMA)studies.push({id:"MASimple@tv-basicstudies",inputs:{length:smaLen}});
-  if(showEMA)studies.push({id:"MAExp@tv-basicstudies",inputs:{length:emaLen}});
-  if(showRsi)studies.push({id:"RSI@tv-basicstudies",inputs:{length:14}});
-  if(showMacd)studies.push({id:"MACD@tv-basicstudies",inputs:{fastLength:12,slowLength:26,signalLength:9}});
-  if(showVWAP)studies.push({id:"VWAP@tv-basicstudies"});
-  var studiesStr=encodeURIComponent(JSON.stringify(studies));
-  var hideVol=showVol?"false":"true";
-  return "https://s.tradingview.com/widgetembed/?symbol="+sym+"&interval="+chartInt+"&timezone=Europe%2FWarsaw&theme=dark&style=1&locale=pl&toolbar_bg=%230a0e14&enable_publishing=false&hide_side_toolbar=false&allow_symbol_change=false&hidevolume="+hideVol+"&studies="+studiesStr;
-}
+var idx=0,sec=15,playing=true,t=sec,chartInt="D",smaLen=100,emaLen=20,showSMA=true,showEMA=true,showRsi=false,showMacd=false,showVol=true,showVWAP=false,showBB=false,tvReady=false;
+function showStatus(txt){var el=document.getElementById('status');el.style.display='block';el.textContent=txt;}
 function render(){
   var sym=stocks[idx][0],name=stocks[idx][1];
   title.textContent=name+" - "+sym;
   document.getElementById('num').textContent=(idx+1)+" / "+stocks.length;
-  document.getElementById('next').textContent="Nastepna: "+stocks[(idx+1)%stocks.length][1]+" - Rotacja co "+sec+"s - Wykres "+chartInt+" - SMA:"+(showSMA?("ON "+smaLen):"OFF")+" EMA:"+(showEMA?("ON "+emaLen):"OFF");
-  document.getElementById('frame').src=chartUrl();
+  document.getElementById('next').textContent="Nastepna: "+stocks[(idx+1)%stocks.length][1]+" - Rotacja co "+sec+"s - Wykres "+chartInt+" - SMA:"+(showSMA?("ON "+smaLen):"OFF")+" EMA:"+(showEMA?("ON "+emaLen):"OFF")+" BB:"+(showBB?"ON":"OFF");
+  document.getElementById('chart').innerHTML='';
+  if(!tvReady){document.getElementById('chart').innerHTML='<div style="padding:20px;text-align:center">Ladowanie 【entity-TradingView¦canonical_name=TradingView】...</div>';return;}
+  try{
+    var studies=[];
+    if(showSMA)studies.push({id:"MASimple@tv-basicstudies",inputs:{length:smaLen}});
+    if(showEMA)studies.push({id:"MAExp@tv-basicstudies",inputs:{length:emaLen}});
+    if(showRsi)studies.push({id:"RSI@tv-basicstudies",inputs:{length:14}});
+    if(showMacd)studies.push({id:"MACD@tv-basicstudies",inputs:{fastLength:12,slowLength:26,signalLength:9}});
+    if(showVWAP)studies.push({id:"VWAP@tv-basicstudies"});
+    if(showBB)studies.push({id:"BollingerBands@tv-basicstudies",inputs:{length:20,mult:2}});
+    new 【entity-TradingView¦canonical_name=TradingView】.widget({autosize:true,symbol:sym,interval:chartInt,timezone:"Europe/Warsaw",theme:"dark",style:"1",locale:"pl",toolbar_bg:"#0a0e14",enable_publishing:false,hide_side_toolbar:false,allow_symbol_change:false,hidevolume:!showVol,container_id:"chart",studies:studies});
+  }catch(e){showStatus("Blad wykresu: "+e.message);}
   t=sec;
   var q=document.getElementById('queue');
   for(var i=0;i<q.children.length;i++){q.children[i].className=(i===idx)?'chip active':'chip';}
+  if(q.children[idx]){try{q.children[idx].scrollIntoView();}catch(e){}}
 }
 function buildQueue(){
   var q=document.getElementById('queue');q.innerHTML='';
@@ -59,6 +60,12 @@ function loadTickers(){
     try{var j=JSON.parse(txt);if(j&&j.length){stocks=j;idx=0;}}catch(e){}
     buildQueue();render();
   }).catch(function(e){buildQueue();render();});
+}
+function loadTV(){
+  var s=document.createElement('script');s.src='https://s3.tradingview.com/tv.js';
+  s.onload=function(){tvReady=true;render();};
+  s.onerror=function(){showStatus("Nie moge pobrac tv.js - sprawdz internet / adblock. Tytul i pasek spolek dzialaja.");};
+  document.head.appendChild(s);
 }
 function setOn(id,fn){var el=document.getElementById(id);if(el){el.onclick=fn;}}
 function bind(attr,cb){var l=document.querySelectorAll('['+attr+']');for(var i=0;i<l.length;i++){(function(b){b.onclick=function(){cb(b);};})(l[i]);}}
@@ -76,6 +83,7 @@ setOn('btnRsi',function(e){showRsi=!showRsi;e.target.textContent='RSI: '+(showRs
 setOn('btnMacd',function(e){showMacd=!showMacd;e.target.textContent='MACD: '+(showMacd?'ON':'OFF');e.target.className=showMacd?'active':'';render();});
 setOn('btnVol',function(e){showVol=!showVol;e.target.textContent='Wolumen: '+(showVol?'ON':'OFF');e.target.className=showVol?'active':'';render();});
 setOn('btnVWAP',function(e){showVWAP=!showVWAP;e.target.textContent='VWAP: '+(showVWAP?'ON':'OFF');e.target.className=showVWAP?'active':'';render();});
+setOn('btnBB',function(e){showBB=!showBB;e.target.textContent='Bollinger: '+(showBB?'ON':'OFF');e.target.className=showBB?'active':'';render();});
 setOn('fs',function(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();});
-buildQueue();render();loadTickers();
+buildQueue();render();loadTickers();loadTV();
 </script></body></html>
