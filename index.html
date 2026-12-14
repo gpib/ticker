@@ -7,22 +7,23 @@ button{background:#1f2937;color:#fff;border:1px solid #374151;border-radius:999p
 main{flex:1;min-height:0;position:relative}#chart{position:absolute;inset:0}
 #controls{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;background:#111827;flex-wrap:wrap}
 #queue{display:flex;gap:8px;overflow-x:auto;padding:10px;background:#111827}.chip{flex:0 0 auto;padding:8px 12px;border-radius:999px;background:#1f2937;border:1px solid #374151;font-size:14px;white-space:nowrap}.chip.active{background:#22c55e;color:#000;font-weight:700}
-#next{padding:6px 14px;font-size:13px;opacity:.85;text-align:center}</style></head><body>
+#next{padding:6px 14px;font-size:13px;opacity:.85;text-align:center}.sep{opacity:.4}</style></head><body>
 <header><h1 id="title"></h1><span id="num"></span><button id="fs">⛶ Pełny ekran</button></header>
 <div id="bar"><div id="fill"></div></div><main><div id="chart"></div></main><div id="next"></div>
-<div id="controls"><button id="prev">◀ Poprzednia</button><button id="play">⏸ Pauza</button><button id="nextBtn">Następna ▶</button><span>|</span><button data-sec="5">5s</button><button data-sec="15" class="active">15s</button></div>
+<div id="controls"><button id="prev">◀ Poprzednia</button><button id="play">⏸ Pauza</button><button id="nextBtn">Następna ▶</button><span class="sep">|</span><button data-sec="5">5s</button><button data-sec="15" class="active">15s</button><span class="sep">|</span><button data-int="D">D</button><button data-int="240" class="active">4H</button><button data-int="60">1H</button></div>
 <div id="queue"></div>
 <script>
 const stocks=[["GPW:XTB","XTB"],["GPW:CDR","CD PROJEKT"],["GPW:PKN","PKN Orlen"],["GPW:MDV","MODIVO"],["GPW:GNS","Polska Grupa Militarna"],["GPW:PKO","PKO BP"],["GPW:ALE","Allegro"],["NYSE:KO","Coca-Cola"],["NASDAQ:GOOGL","Alphabet A"],["NASDAQ:AMD","AMD"],["NASDAQ:AXON","Axon Enterprise"],["OMXCOP:BAVA","Bavarian Nordic"],["NYSE:CF","CF Industries"],["NASDAQ:TTWO","Take-Two"],["NYSE:TSM","Taiwan Semiconductor"],["EURONEXT:UBI","Ubisoft"],["NYSEAMERICAN:UEC","Uranium Energy"],["NYSE:VRT","Vertiv"],["XETR:VOW3","Volkswagen"],["NYSE:ORCL","Oracle"],["NYSE:RTX","RTX"],["XETR:RHM","Rheinmetall"],["NYSE:CRM","Salesforce"],["XETR:SAP","SAP"],["NASDAQ:SMH","VanEck Semiconductor"],["AMEX:SIL","Global X Silver Miners"],["NASDAQ:MDLZ","Mondelez"],["NYSE:MOS","Mosaic"],["NASDAQ:NFLX","Netflix"],["NYSE:NTR","Nutrien"],["NASDAQ:NVDA","NVIDIA"],["XETR:ASWC","HANetf Defence"],["NASDAQ:GDX","VanEck Gold Miners"],["NYSE:LHX","L3Harris"],["NASDAQ:MRVL","Marvell"],["NYSE:MCD","McDonald's"],["NASDAQ:MSFT","Microsoft"]];
-let idx=0,sec=15,playing=true,t=sec;
+let idx=0,sec=15,playing=true,t=sec,chartInt="240";
 const title=document.getElementById('title'),num=document.getElementById('num'),fill=document.getElementById('fill'),nextEl=document.getElementById('next'),queue=document.getElementById('queue');
-function render(){const [sym,name]=stocks[idx];title.textContent=name+" • "+sym;num.textContent=(idx+1)+" / "+stocks.length;nextEl.textContent="Nastepna: "+stocks[(idx+1)%stocks.length][1]+" • Rotacja co "+sec+"s";document.getElementById('chart').innerHTML='';new TradingView.widget({autosize:true,symbol:sym,interval:"D",timezone:"Europe/Warsaw",theme:"dark",style:"1",locale:"pl",toolbar_bg:"#0a0e14",enable_publishing:false,hide_side_toolbar:true,allow_symbol_change:false,container_id:"chart"});t=sec;[...queue.children].forEach((c,i)=>c.classList.toggle('active',i===idx));queue.children[idx]?.scrollIntoView({inline:'center',behavior:'smooth'});}
+function render(){const [sym,name]=stocks[idx];title.textContent=name+" • "+sym;num.textContent=(idx+1)+" / "+stocks.length;nextEl.textContent="Nastepna: "+stocks[(idx+1)%stocks.length][1]+" • Rotacja co "+sec+"s • Wykres "+(chartInt==="D"?"D":chartInt==="240"?"4H":"1H");document.getElementById('chart').innerHTML='';new TradingView.widget({autosize:true,symbol:sym,interval:chartInt,timezone:"Europe/Warsaw",theme:"dark",style:"1",locale:"pl",toolbar_bg:"#0a0e14",enable_publishing:false,hide_side_toolbar:true,allow_symbol_change:false,container_id:"chart"});t=sec;[...queue.children].forEach((c,i)=>c.classList.toggle('active',i===idx));queue.children[idx]?.scrollIntoView({inline:'center',behavior:'smooth'});}
 stocks.forEach(([s,n],i)=>{const d=document.createElement('div');d.className='chip';d.textContent=n;d.onclick=()=>{idx=i;render()};queue.appendChild(d)});
 setInterval(()=>{if(!playing)return;t--;fill.style.width=(t/sec*100)+'%';if(t<=0){idx=(idx+1)%stocks.length;render()}},1000);
 document.getElementById('prev').onclick=()=>{idx=(idx-1+stocks.length)%stocks.length;render()};
 document.getElementById('nextBtn').onclick=()=>{idx=(idx+1)%stocks.length;render()};
 document.getElementById('play').onclick=(e)=>{playing=!playing;e.target.textContent=playing?'⏸ Pauza':'▶ Start'};
 document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{sec=+b.dataset.sec;document.querySelectorAll('[data-sec]').forEach(x=>x.classList.toggle('active',x===b));t=sec});
+document.querySelectorAll('[data-int]').forEach(b=>b.onclick=()=>{chartInt=b.dataset.int;document.querySelectorAll('[data-int]').forEach(x=>x.classList.toggle('active',x===b));render();});
 document.getElementById('fs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();};
 render();
 </script></body></html>
