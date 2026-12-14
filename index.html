@@ -21,7 +21,7 @@ main{flex:1;min-height:200px}iframe{width:100%;height:100%;border:0;display:bloc
 <script>
 var title=document.getElementById('title');
 title.textContent="KROK 1 - JS DZIALA";
-var stocks=[["GPW:XTB","XTB"],["GPW:CDR"," CD PROJEKT"],["GPW:PKO","PKO BP"]];
+var stocks=[["GPW:XTB","XTB"],["GPW:CDR"," 【entity-CD PROJEKT¦canonical_name=CD PROJEKT】"],["GPW:PKO","PKO BP"]];
 var idx=0,sec=15,playing=true,t=sec,chartInt="D",smaLen=100,emaLen=20,showSMA=true,showEMA=true,showRsi=false,showMacd=false,showVol=true,showBB=false;
 function chartUrl(){
   var sym=stocks[idx][0];
@@ -30,4 +30,52 @@ function chartUrl(){
   if(showEMA)studies.push({id:"MAExp@tv-basicstudies",inputs:{length:emaLen}});
   if(showRsi)studies.push({id:"RSI@tv-basicstudies",inputs:{length:14}});
   if(showMacd)studies.push({id:"MACD@tv-basicstudies",inputs:{fastLength:12,slowLength:26,signalLength:9}});
-  if(showBB)studies.push({id:"BollingerBands@tv-basicstudies",inputs:{length:20,mult:2
+  if(showBB)studies.push({id:"BollingerBands@tv-basicstudies",inputs:{length:20,mult:2}});
+  var studiesStr=encodeURIComponent(JSON.stringify(studies));
+  var hideVol=showVol?"false":"true";
+  return "https://s.tradingview.com/widgetembed/?symbol="+sym+"&interval="+chartInt+"&timezone=Europe%2FWarsaw&theme=dark&style=1&locale=pl&toolbar_bg=%230a0e14&enable_publishing=false&hide_side_toolbar=false&allow_symbol_change=false&hidevolume="+hideVol+"&studies="+studiesStr;
+}
+function render(){
+  var sym=stocks[idx][0],name=stocks[idx][1];
+  title.textContent=name+" - "+sym;
+  document.getElementById('num').textContent=(idx+1)+" / "+stocks.length;
+  document.getElementById('next').textContent="Nastepna: "+stocks[(idx+1)%stocks.length][1]+" - Rotacja co "+sec+"s - Wykres "+chartInt+" - SMA:"+(showSMA?("ON "+smaLen):"OFF")+" EMA:"+(showEMA?("ON "+emaLen):"OFF");
+  document.getElementById('frame').src=chartUrl();
+  t=sec;
+  var q=document.getElementById('queue');
+  for(var i=0;i<q.children.length;i++){q.children[i].className=(i===idx)?'chip active':'chip';}
+}
+function buildQueue(){
+  var q=document.getElementById('queue');q.innerHTML='';
+  for(var i=0;i<stocks.length;i++){
+    (function(ii){
+      var d=document.createElement('div');d.className='chip';d.textContent=stocks[ii][1];
+      d.onclick=function(){idx=ii;render();};q.appendChild(d);
+    })(i);
+  }
+}
+function loadTickers(){
+  fetch('/ticker/tickers.json?t='+Date.now()).then(function(r){return r.text();}).then(function(txt){
+    try{var j=JSON.parse(txt);if(j&&j.length){stocks=j;idx=0;}}catch(e){}
+    buildQueue();render();
+  }).catch(function(e){buildQueue();render();});
+}
+function setOn(id,fn){var el=document.getElementById(id);if(el){el.onclick=fn;}}
+function bind(attr,cb){var l=document.querySelectorAll('['+attr+']');for(var i=0;i<l.length;i++){(function(b){b.onclick=function(){cb(b);};})(l[i]);}}
+setInterval(function(){if(!playing)return;t--;document.getElementById('fill').style.width=(t/sec*100)+'%';if(t<=0){idx=(idx+1)%stocks.length;render();}},1000);
+setOn('prev',function(){idx=(idx-1+stocks.length)%stocks.length;render();});
+setOn('nextBtn',function(){idx=(idx+1)%stocks.length;render();});
+setOn('play',function(e){playing=!playing;e.target.textContent=playing?'Pauza':'Start';});
+bind('data-sec',function(b){sec=parseInt(b.getAttribute('data-sec'));var l=document.querySelectorAll('[data-sec]');for(var i=0;i<l.length;i++){l[i].className=(l[i]===b)?'active':'';}t=sec;});
+bind('data-int',function(b){chartInt=b.getAttribute('data-int');var l=document.querySelectorAll('[data-int]');for(var i=0;i<l.length;i++){l[i].className=(l[i]===b)?'active':'';}render();});
+bind('data-sma',function(b){smaLen=parseInt(b.getAttribute('data-sma'));var l=document.querySelectorAll('[data-sma]');for(var i=0;i<l.length;i++){l[i].className=(l[i]===b)?'active':'';}render();});
+bind('data-ema',function(b){emaLen=parseInt(b.getAttribute('data-ema'));var l=document.querySelectorAll('[data-ema]');for(var i=0;i<l.length;i++){l[i].className=(l[i]===b)?'active':'';}render();});
+setOn('btnSMA',function(e){showSMA=!showSMA;e.target.textContent='SMA: '+(showSMA?'ON':'OFF');e.target.className=showSMA?'active':'';render();});
+setOn('btnEMA',function(e){showEMA=!showEMA;e.target.textContent='EMA: '+(showEMA?'ON':'OFF');e.target.className=showEMA?'active':'';render();});
+setOn('btnRsi',function(e){showRsi=!showRsi;e.target.textContent='RSI: '+(showRsi?'ON':'OFF');e.target.className=showRsi?'active':'';render();});
+setOn('btnMacd',function(e){showMacd=!showMacd;e.target.textContent='MACD: '+(showMacd?'ON':'OFF');e.target.className=showMacd?'active':'';render();});
+setOn('btnVol',function(e){showVol=!showVol;e.target.textContent='Wolumen: '+(showVol?'ON':'OFF');e.target.className=showVol?'active':'';render();});
+setOn('btnBB',function(e){showBB=!showBB;e.target.textContent='Bollinger: '+(showBB?'ON':'OFF');e.target.className=showBB?'active':'';render();});
+setOn('fs',function(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();});
+buildQueue();render();loadTickers();
+</script></body></html>
